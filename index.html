@@ -109,13 +109,14 @@ function drawStars() {
 }
 
 // НАСТРОЙКА РАЗМЕРА РАКЕТЫ В ПРОЦЕНТАХ ОТ ИСХОДНОЙ КАРТИНКИ (например, 0.25 = 25%, 0.5 = 50%, 1 = 100%)
-const ROCKET_SCALE = 0.25; 
+const ROCKET_SCALE = 0.25;
+// МНОЖИТЕЛЬ РАЗМЕРА ПЛАНЕТ (увеличены в 2 раза)
+const PLANET_SCALE = 2;
 
 const rocket = {x:0, y:0, width:65, height:85, targetX:0};
 
 function resetRocket() {
   if (sprites.rocket.complete && sprites.rocket.naturalWidth > 0) {
-    // Так как картинка повёрнута на 90°, её исходная ширина становится высотой на экране, а высота — шириной
     rocket.width = sprites.rocket.naturalHeight * ROCKET_SCALE;
     rocket.height = sprites.rocket.naturalWidth * ROCKET_SCALE;
   } else {
@@ -131,7 +132,6 @@ function drawRocket() {
   ctx.shadowColor = "#00aaff";
   ctx.shadowBlur = 20;
   if (sprites.rocket.complete && sprites.rocket.naturalWidth > 0) {
-    // Переносим точку координат в центр ракеты и поворачиваем на 90° по часовой стрелке (носом вверх)
     ctx.translate(rocket.x, rocket.y + rocket.height / 2);
     ctx.rotate(Math.PI / 2);
     ctx.drawImage(sprites.rocket, -rocket.height / 2, -rocket.width / 2, rocket.height, rocket.width);
@@ -156,9 +156,10 @@ function drawRocket() {
 let obstacles = [], spawnTimer = 0, speedMultiplier = 1;
 function spawnObstacle() {
   const index = Math.floor(Math.random()*3);
-  const size = Math.min(85, Math.max(55, W*.19));
+  const baseSize = Math.min(85, Math.max(55, W*.19));
+  const size = baseSize * PLANET_SCALE;
   obstacles.push({
-    x:size/2 + Math.random()*(W-size),
+    x:size/2 + Math.random()*Math.max(10, W-size),
     y:-size-10, size,
     sprite:sprites.planets[index],
     rotation:Math.random()*6,
