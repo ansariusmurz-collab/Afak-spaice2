@@ -52,7 +52,6 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-// Все четыре изображения должны лежать В ОДНОЙ ПАПКЕ с index.html.
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 const scoreElement = document.getElementById("score");
@@ -65,13 +64,14 @@ let W, H, gameRunning = false, score = 0;
 let record = Number(localStorage.getItem("cosmicRecord")) || 0;
 recordElement.textContent = record;
 
-function loadSprite(src) {
+function loadSprite(src, onLoad) {
   const img = new Image();
+  if (onLoad) img.onload = onLoad;
   img.src = src;
   return img;
 }
 const sprites = {
-  rocket: loadSprite("rocket.png"),
+  rocket: loadSprite("rocket.png", () => resetRocket()),
   planets: [loadSprite("planet1.png"), loadSprite("planet2.png"), loadSprite("planet3.png")]
 };
 
@@ -108,20 +108,33 @@ function drawStars() {
   }
 }
 
-const rocket = {x:0,y:0,width:65,height:85,targetX:0};
+// НАСТРОЙКА РАЗМЕРА РАКЕТЫ В ПРОЦЕНТАХ ОТ ИСХОДНОЙ КАРТИНКИ (например, 0.25 = 25%, 0.5 = 50%, 1 = 100%)
+const ROCKET_SCALE = 0.25; 
+
+const rocket = {x:0, y:0, width:65, height:85, targetX:0};
+
 function resetRocket() {
-  rocket.width = Math.min(65, W * .17);
-  rocket.height = rocket.width * 1.3;
+  if (sprites.rocket.complete && sprites.rocket.naturalWidth > 0) {
+    // Так как картинка повёрнута на 90°, её исходная ширина становится высотой на экране, а высота — шириной
+    rocket.width = sprites.rocket.naturalHeight * ROCKET_SCALE;
+    rocket.height = sprites.rocket.naturalWidth * ROCKET_SCALE;
+  } else {
+    rocket.width = 65;
+    rocket.height = 85;
+  }
   rocket.x = rocket.targetX = W / 2;
-  // Ракета расположена почти у нижнего края, но с небольшим запасом.
   rocket.y = H - rocket.height - 32;
 }
+
 function drawRocket() {
   ctx.save();
   ctx.shadowColor = "#00aaff";
   ctx.shadowBlur = 20;
   if (sprites.rocket.complete && sprites.rocket.naturalWidth > 0) {
-    ctx.drawImage(sprites.rocket, rocket.x - rocket.width/2, rocket.y, rocket.width, rocket.height);
+    // Переносим точку координат в центр ракеты и поворачиваем на 90° по часовой стрелке (носом вверх)
+    ctx.translate(rocket.x, rocket.y + rocket.height / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(sprites.rocket, -rocket.height / 2, -rocket.width / 2, rocket.height, rocket.width);
   } else {
     ctx.fillStyle = "#eaf6ff";
     ctx.beginPath();
@@ -190,7 +203,8 @@ window.addEventListener("keydown",e=>{
 
 function checkCollision(a,b) {
   const dx=a.x-b.x, dy=a.y+a.height/2-b.y;
-  return Math.sqrt(dx*dx+dy*dy) < b.size*.38+a.width*.3;
+  const rocketRadius = Math.min(a.width, a.height) * 0.35;
+  return Math.sqrt(dx*dx+dy*dy) < b.size*.38 + rocketRadius;
 }
 function gameOver() {
   gameRunning=false;
